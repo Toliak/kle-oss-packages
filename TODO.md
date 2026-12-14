@@ -1,6 +1,6 @@
 # kle-oss-packages TODO
 
-Status: no package definitions yet. See `../DETAILS.md` for the design baseline and `../AGENTS.md` for workspace rules.
+Status: no package definitions yet. See `../DETAILS.md` for the design baseline and canonical decisions/deferrals (§16), and `../AGENTS.md` for workspace rules.
 
 Package definitions must not depend on bundle-local paths; a package should be usable by more than one bundle.
 
@@ -13,20 +13,23 @@ Goal: the first real package, and deliberately the smallest one. It is a downloa
 - Mechanism: download that artifact and verify its checksum. That is all.
 - Output: the **same** `.tar.gz` archive, declared as one named artifact (passthrough).
 
+### Settled decisions
+
+- Download happens inside the `Containerfile`; build-time source fetch is allowed. `init`-time prefetch and hermetic offline builds are deferred (§16, item 10).
+- Output is a raw single-file passthrough artifact: the same `.tar.gz` is published byte-identically, not wrapped in `.tar.zst`; dependents receive a file, not an extracted tree (§16, item 11).
+- The release URL, version, and hardcoded SHA-256 are pinned together in committed package metadata and updated together; the checksum is ordinary metadata, not an ARG or a same-origin `*.sha256` asset.
+- amd64 only initially; arm64 is deferred, and unsupported targets must fail explicitly (§16, item 12).
+
 ### Tasks
 
 - [ ] Create `pinp/` with `INFO.yaml`, `ARG.yaml`, and `Containerfile`; add `overlay/` only if actually needed.
-- [ ] In `INFO.yaml`: `name: pinp`, version/revision matching `v0.0.0-test1`, no build dependencies, and one output pointing at the downloaded archive.
-- [ ] In `Containerfile`: use `ARG BASE_IMAGE` with `FROM ${BASE_IMAGE}` so the target supplies the base image; download the release tarball and verify its checksum before publishing.
-- [ ] Record the download URL and checksum handling in the package definition (`ARG.yaml` / `INFO.yaml`) according to the finalized schema.
-- [ ] Publish the archive byte-identically to the upstream `.tar.gz`; do not repack into `.tar.zst` for this package.
+- [ ] In `INFO.yaml`: `name: pinp`, version/revision matching `v0.0.0-test1`, no build dependencies, and one raw passthrough output pointing at the downloaded archive (exact schema field belongs to schema design).
+- [ ] In `Containerfile`: use `ARG BASE_IMAGE` with `FROM ${BASE_IMAGE}` so the target supplies the base image; download the release tarball inside the Containerfile and verify the hardcoded SHA-256 before publishing.
+- [ ] Pin the release URL, version, and hardcoded SHA-256 together in the package definition; update all three on release bumps (§16, item 10).
+- [ ] Publish the archive byte-identically to the upstream `.tar.gz` as a raw passthrough artifact; no `.tar.zst` wrapper (§16, item 11).
 - [ ] Document how to update the version, URL, and checksum for a future upstream release.
 - [ ] Once the `klepkg` end-to-end fixture works, reference this repository from `kle-oss-bundle`, verify, generate, and run `make build PACKAGE=pinp`.
 
 ### Open questions
 
-- Where does the expected checksum come from: a hardcoded value in the package definition, an `ARG`, or a companion release asset such as `*.sha256`? No checksum value or URL has been provided yet.
-- The asset covers `linux-amd64` only. Does the package gain an `arm64` artifact, and is that expressed with per-target Containerfiles (`debian.Containerfile`, `arch.Containerfile`) or a target-driven URL?
-- Does the download happen inside the Containerfile (network during build), or should `klepkg` pre-fetch it as a locked source?
-- Does "output is the same archive" mean a **single-file output** rather than a directory, and does passthrough bypass `.tar.zst` packaging? This affects the tool's output contract and must be confirmed.
-- How checksums or configured values (e.g. an optional GitHub token) reach packages is deferred by design; do not solve it here.
+None. The checksum, download, passthrough, and arm64 questions are settled or deferred; see `../DETAILS.md` §16. Configured values reaching packages remain deferred there (§16, item 5) and are not a `pinp` decision.
