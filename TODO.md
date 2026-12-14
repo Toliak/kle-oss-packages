@@ -1,6 +1,6 @@
 # kle-oss-packages TODO
 
-Status: no package definitions yet. See `../DETAILS.md` for the design baseline and canonical decisions/deferrals (§16), and `../AGENTS.md` for workspace rules.
+Status: the `pinp` package definition exists and builds locally through a generated Makefile. Committed bundle integration remains pending. See `../DETAILS.md` for the design baseline and canonical decisions/deferrals (§16), and `../AGENTS.md` for workspace rules.
 
 Package definitions must not depend on bundle-local paths; a package should be usable by more than one bundle.
 
@@ -22,12 +22,12 @@ Goal: the first real package, and deliberately the smallest one. It is a downloa
 
 ### Tasks
 
-- [ ] Create `pinp/` with `INFO.yaml`, `ARG.yaml`, and `Containerfile`; add `overlay/` only if actually needed.
-- [ ] In `INFO.yaml`: `name: pinp`, version/revision matching `v0.0.0-test1`, no build dependencies, and one raw passthrough output pointing at the downloaded archive (exact schema field belongs to schema design).
-- [ ] In `Containerfile`: use `ARG BASE_IMAGE` with `FROM ${BASE_IMAGE}` so the target supplies the base image; download the release tarball inside the Containerfile and verify the hardcoded SHA-256 before publishing.
-- [ ] Pin the release URL, version, and hardcoded SHA-256 together in the package definition; update all three on release bumps (§16, item 10).
-- [ ] Publish the archive byte-identically to the upstream `.tar.gz` as a raw passthrough artifact; no `.tar.zst` wrapper (§16, item 11).
-- [ ] Document how to update the version, URL, and checksum for a future upstream release.
+- [x] Create `pinp/` with `INFO.yaml`, `ARG.yaml`, and `Containerfile`; add `overlay/` only if actually needed.
+- [x] In `INFO.yaml`: `name: pinp`, version/revision matching `v0.0.0-test1`, no build dependencies, and one raw passthrough output pointing at the downloaded archive (exact schema field belongs to schema design).
+- [x] In `Containerfile`: use `ARG BASE_IMAGE` with `FROM ${BASE_IMAGE}` so the target supplies the base image; download the release tarball inside the Containerfile and verify the hardcoded SHA-256 before publishing.
+- [x] Pin the release URL, version, and hardcoded SHA-256 together in the package definition; update all three on release bumps (§16, item 10).
+- [x] Publish the archive byte-identically to the upstream `.tar.gz` as a raw passthrough artifact; no `.tar.zst` wrapper (§16, item 11).
+- [x] Document how to update the version, URL, and checksum for a future upstream release.
 - [ ] Once the `klepkg` end-to-end fixture works, reference this repository from `kle-oss-bundle`, verify, generate, and run `make build PACKAGE=pinp`.
 
 ### Open questions

@@ -1,0 +1,30 @@
+ARG BASE_IMAGE
+
+# tools: install the download and verification tooling once, in a reusable layer.
+FROM ${BASE_IMAGE} AS tools
+RUN set -eux; \
+    test "$(uname -m)" = "x86_64" || { echo "pinp currently supports linux/amd64 only" >&2; exit 1; }; \
+    apt-get update; \
+    apt-get install -y --no-install-recommends ca-certificates curl; \
+    rm -rf /var/lib/apt/lists/*
+
+# fetch: download the pinned release and verify its hardcoded SHA-256. The URL
+# and digest are pinned together with INFO.yaml and README.md and must be
+# updated together on a release bump (see README.md).
+FROM tools AS fetch
+RUN set -eux; \
+    mkdir -p /out; \
+    tmp="$(mktemp -d)"; \
+    curl -fsSL -o "$tmp/pinp-linux-amd64.tar.gz" \
+        https://github.com/Toliak/podman-in-podman/releases/download/v0.0.0-test1/pinp-linux-amd64.tar.gz; \
+    printf '%s  %s\n' \
+        52f096add0108f8cbc1af9a784d0af3b09b70934681a6ec5bd01e2011bd00b2b \
+        "$tmp/pinp-linux-amd64.tar.gz" > "$tmp/pinp-linux-amd64.tar.gz.sha256"; \
+    sha256sum -c "$tmp/pinp-linux-amd64.tar.gz.sha256"; \
+    install -m 0644 -o 0 -g 0 "$tmp/pinp-linux-amd64.tar.gz" /out/pinp-linux-amd64.tar.gz; \
+    touch -d '1970-01-01 00:00:00 UTC' /out/pinp-linux-amd64.tar.gz; \
+    rm -rf "$tmp"
+
+# artifact: final stage holds only the published archive for podman cp.
+FROM ${BASE_IMAGE} AS artifact
+COPY --from=fetch /out/pinp-linux-amd64.tar.gz /out/pinp-linux-amd64.tar.gz
