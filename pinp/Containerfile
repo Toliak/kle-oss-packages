@@ -25,6 +25,6 @@ RUN set -eux; \
     touch -d '1970-01-01 00:00:00 UTC' /out/pinp-linux-amd64.tar.gz; \
     rm -rf "$tmp"
 
-# artifact: final stage holds only the published archive for podman cp.
-FROM ${BASE_IMAGE} AS artifact
+# artifact: final stage is artifact-only rootfs for podman build --output.
+FROM scratch AS artifact
 COPY --from=fetch /out/pinp-linux-amd64.tar.gz /out/pinp-linux-amd64.tar.gz

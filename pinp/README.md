@@ -39,7 +39,8 @@ Single output named `archive`, declared as a **raw passthrough** artifact:
 
 The downloaded `.tar.gz` is published byte-identically. It is **not** wrapped
 in a `.tar.zst`; dependents that select this artifact receive the file itself,
-not an extracted tree.
+not an extracted tree. The Containerfile ends in an artifact-only `scratch`
+stage suitable for `podman build --output`.
 
 ## How the checksum is verified
 

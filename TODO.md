@@ -27,6 +27,7 @@ Goal: the first real package, and deliberately the smallest one. It is a downloa
 - [x] In `Containerfile`: use `ARG BASE_IMAGE` with `FROM ${BASE_IMAGE}` so the target supplies the base image; download the release tarball inside the Containerfile and verify the hardcoded SHA-256 before publishing.
 - [x] Pin the release URL, version, and hardcoded SHA-256 together in the package definition; update all three on release bumps (§16, item 10).
 - [x] Publish the archive byte-identically to the upstream `.tar.gz` as a raw passthrough artifact; no `.tar.zst` wrapper (§16, item 11).
+- [x] End the Containerfile in an artifact-only `scratch` stage suitable for `podman build --output`.
 - [x] Document how to update the version, URL, and checksum for a future upstream release.
 
 ### Open questions
