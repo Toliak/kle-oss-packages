@@ -11,16 +11,19 @@ a published release archive, verifies it, and republishes the exact bytes.
 
 ## Pin
 
-The following three values are pinned together and must always be kept in sync:
+The following values are pinned together by default and must always be kept in sync:
 
 | Item     | Value |
 | -------- | ----- |
 | Version  | `v0.0.0-test1` |
-| URL      | `https://github.com/Toliak/podman-in-podman/releases/download/v0.0.0-test1/pinp-linux-amd64.tar.gz` |
+| URL pattern | `https://github.com/Toliak/podman-in-podman/releases/download/<version>/pinp-linux-amd64.tar.gz` |
 | SHA-256  | `52f096add0108f8cbc1af9a784d0af3b09b70934681a6ec5bd01e2011bd00b2b` |
 
-The URL lives in `Containerfile`; the digest is hardcoded in `Containerfile`;
-the version lives in both `INFO.yaml` (`version`) and the download URL.
+`ARG.yaml` declares `PINP_VERSION` and `PINP_SHA256` defaults (the checksum is
+validated as 64 lowercase hex characters); `Containerfile` uses those ARGs to
+construct the URL and verify the download. A bundle may override either value
+with `pinp/PINP_VERSION` or `pinp/PINP_SHA256` in `bundle-config.yaml`.
+`INFO.yaml` records the package version/revision metadata.
 
 ## Supported target and platform
 
@@ -44,10 +47,10 @@ stage suitable for `podman build --output`.
 
 ## How the checksum is verified
 
-The `Containerfile` downloads the archive with `curl`, writes the hardcoded
-digest to a `.sha256` file, and runs `sha256sum -c` **before** moving the file
-to `/out`. A mismatch fails the build; nothing is published on failure. The
-digest is ordinary metadata and is never passed as a build ARG.
+The `Containerfile` downloads the archive with `curl`, writes the configured
+`PINP_SHA256` value to a `.sha256` file, and runs `sha256sum -c` **before**
+moving the file to `/out`. A mismatch fails the build; nothing is published on
+failure. `PINP_SHA256` is passed as a non-secret build ARG.
 
 ## Updating on a release bump
 
@@ -55,8 +58,8 @@ When upstream publishes a new release, update **all three** pinned values
 together and in the same change:
 
 1. `INFO.yaml` — set `version` to the new release tag (e.g. `v0.0.0-test2`).
-2. `Containerfile` — update the download URL to the new version's asset.
-3. `Containerfile` — replace the hardcoded SHA-256 with the checksum of the new
+2. `ARG.yaml` — set `PINP_VERSION` default to the new release tag.
+3. `ARG.yaml` — replace `PINP_SHA256` default with the checksum of the new
    asset. Obtain it from the upstream release notes, or verify locally with:
 
    ```sh

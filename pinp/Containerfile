@@ -8,17 +8,19 @@ RUN set -eux; \
     apt-get install -y --no-install-recommends ca-certificates curl; \
     rm -rf /var/lib/apt/lists/*
 
-# fetch: download the pinned release and verify its hardcoded SHA-256. The URL
-# and digest are pinned together with INFO.yaml and README.md and must be
-# updated together on a release bump (see README.md).
+# fetch: download the configured release and verify its configured SHA-256.
+# Defaults in ARG.yaml are pinned together with INFO.yaml and README.md and
+# must be updated together on a release bump (see README.md).
 FROM tools AS fetch
+ARG PINP_VERSION=v0.0.0-test1
+ARG PINP_SHA256=52f096add0108f8cbc1af9a784d0af3b09b70934681a6ec5bd01e2011bd00b2b
 RUN set -eux; \
     mkdir -p /out; \
     tmp="$(mktemp -d)"; \
     curl -fsSL -o "$tmp/pinp-linux-amd64.tar.gz" \
-        https://github.com/Toliak/podman-in-podman/releases/download/v0.0.0-test1/pinp-linux-amd64.tar.gz; \
+        "https://github.com/Toliak/podman-in-podman/releases/download/${PINP_VERSION}/pinp-linux-amd64.tar.gz"; \
     printf '%s  %s\n' \
-        52f096add0108f8cbc1af9a784d0af3b09b70934681a6ec5bd01e2011bd00b2b \
+        "${PINP_SHA256}" \
         "$tmp/pinp-linux-amd64.tar.gz" > "$tmp/pinp-linux-amd64.tar.gz.sha256"; \
     sha256sum -c "$tmp/pinp-linux-amd64.tar.gz.sha256"; \
     install -m 0644 -o 0 -g 0 "$tmp/pinp-linux-amd64.tar.gz" /out/pinp-linux-amd64.tar.gz; \

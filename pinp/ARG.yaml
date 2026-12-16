@@ -1,2 +1,11 @@
 schema: 1
-args: {}
+args:
+  PINP_VERSION:
+    prompt: "pinp release version"
+    type: string
+    default: v0.0.0-test1
+  PINP_SHA256:
+    prompt: "pinp release SHA-256"
+    type: string
+    default: 52f096add0108f8cbc1af9a784d0af3b09b70934681a6ec5bd01e2011bd00b2b
+    validate: "^[0-9a-f]{64}$"
