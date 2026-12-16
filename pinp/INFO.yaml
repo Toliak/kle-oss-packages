@@ -2,7 +2,13 @@ schema: 1
 name: pinp
 version: "v0.0.0-test1"
 revision: "1"
-containerfile: Containerfile
+containerfiles:
+  - file: Containerfile
+    family: debian
+    artifact_platforms:
+      - linux/amd64
+    build_platforms:
+      - linux/amd64
 outputs:
   archive:
     path: /out/pinp-linux-amd64.tar.gz

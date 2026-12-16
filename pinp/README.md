@@ -28,7 +28,8 @@ with `pinp/PINP_VERSION` or `pinp/PINP_SHA256` in `bundle-config.yaml`.
 ## Supported target and platform
 
 - **amd64 only** for now. The package consumes the upstream `linux-amd64`
-  asset.
+  asset and explicitly selects its Containerfile for the `debian` family,
+  artifact platform `linux/amd64`, and build platform `linux/amd64`.
 - arm64 support is deferred until an upstream arm64 asset and its checksum
   exist. Unsupported targets must fail explicitly rather than silently falling
   back to amd64.

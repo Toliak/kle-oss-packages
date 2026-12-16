@@ -1,0 +1,13 @@
+schema: 1
+name: ls-go
+version: v1.0.2
+revision: "1"
+containerfiles:
+  - file: Containerfile
+    family: debian
+    artifact_platforms:
+      - linux/amd64
+      - linux/arm64
+    build_platforms:
+      - linux/amd64
+      - linux/arm64

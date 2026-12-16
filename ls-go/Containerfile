@@ -1,0 +1,51 @@
+ARG LS_GO_BUILDER_IMAGE=docker.io/library/golang:1.24-bookworm@sha256:1a6d4452c65dea36aac2e2d606b01b4a029ec90cc1ae53890540ce6173ea77ac
+ARG KLEPKG_BUILD_PLATFORM
+
+FROM --platform=${KLEPKG_BUILD_PLATFORM} ${LS_GO_BUILDER_IMAGE} AS build
+
+ARG LS_GO_COMMIT=29066878b772c55ce6347eed04859e2a1338872b
+ARG LS_GO_SOURCE_SHA256=d492be8ee7b0ba0156ae338580d17c3f0419ec275b5d0fe920735cb23731fd27
+ARG KLEPKG_ARTIFACT_PLATFORM
+ARG KLEPKG_ARTIFACT_OS
+ARG KLEPKG_ARTIFACT_ARCH
+ARG KLEPKG_ARTIFACT_VARIANT
+
+RUN set -eux; \
+    apt-get update; \
+    apt-get install -y --no-install-recommends binutils ca-certificates curl; \
+    rm -rf /var/lib/apt/lists/*
+
+WORKDIR /src
+RUN set -eux; \
+    tmp="$(mktemp -d)"; \
+    curl -fsSL -o "$tmp/src.tar.gz" \
+        "https://github.com/acarl005/ls-go/archive/${LS_GO_COMMIT}.tar.gz"; \
+    printf '%s  %s\n' "${LS_GO_SOURCE_SHA256}" "$tmp/src.tar.gz" > "$tmp/src.sha256"; \
+    sha256sum -c "$tmp/src.sha256"; \
+    tar -xzf "$tmp/src.tar.gz" --strip-components=1 -C /src; \
+    rm -rf "$tmp"
+
+ENV GOTOOLCHAIN=local
+RUN set -eux; \
+    mkdir -p /out/rootfs/usr/bin /out/rootfs/usr/share/licenses/ls-go; \
+    CGO_ENABLED=0 GOOS="${KLEPKG_ARTIFACT_OS}" GOARCH="${KLEPKG_ARTIFACT_ARCH}" \
+        go build -trimpath -buildvcs=false -ldflags='-s -w -buildid=' \
+        -o /out/rootfs/usr/bin/ls-go .; \
+    if readelf -lW /out/rootfs/usr/bin/ls-go | grep -q 'INTERP'; then \
+        echo "ls-go is dynamically linked for ${KLEPKG_ARTIFACT_PLATFORM}" >&2; \
+        exit 1; \
+    fi; \
+    case "${KLEPKG_ARTIFACT_ARCH}" in \
+        amd64) machine='Advanced Micro Devices X86-64' ;; \
+        arm64) machine='AArch64' ;; \
+        *) echo "unsupported artifact architecture: ${KLEPKG_ARTIFACT_ARCH}" >&2; exit 1 ;; \
+    esac; \
+    readelf -h /out/rootfs/usr/bin/ls-go | grep -F "${machine}" >/dev/null; \
+    chmod 0755 /out/rootfs/usr/bin/ls-go; \
+    install -m 0644 /src/LICENSE /out/rootfs/usr/share/licenses/ls-go/LICENSE; \
+    touch -d '1970-01-01 00:00:00 UTC' \
+        /out/rootfs/usr/bin/ls-go \
+        /out/rootfs/usr/share/licenses/ls-go/LICENSE
+
+FROM scratch AS artifact
+COPY --from=build /out/rootfs /

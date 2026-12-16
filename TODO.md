@@ -1,6 +1,6 @@
 # kle-oss-packages TODO
 
-Status: the `pinp` package definition exists and builds locally through a generated Makefile. See `../DETAILS.md` for the design baseline and canonical decisions/deferrals (§16), and `../AGENTS.md` for workspace rules.
+Status: the `pinp` and `ls-go` package definitions exist and build locally through a generated Makefile. See `../DETAILS.md` for the design baseline and canonical decisions/deferrals (§16), and `../AGENTS.md` for workspace rules.
 
 Package definitions must not depend on bundle-local paths; a package should be usable by more than one bundle.
 
@@ -33,3 +33,11 @@ Goal: the first real package, and deliberately the smallest one. It is a downloa
 ### Open questions
 
 None. The checksum, download, passthrough, and arm64 questions are settled or deferred; see `../DETAILS.md` §16. Configured values reaching packages remain deferred there (§16, item 5) and are not a `pinp` decision.
+
+
+## Create the `ls-go` package
+
+- [x] Pin upstream `v1.0.2` commit `29066878b772c55ce6347eed04859e2a1338872b`, source archive SHA-256, and multi-architecture Go builder image.
+- [x] Build static `linux/amd64` and `linux/arm64` binaries from source with `CGO_ENABLED=0` using reserved build/artifact platform ARGs.
+- [x] Assert ELF architecture and absence of `PT_INTERP`; publish implicit whole-rootfs archive with binary and MIT license.
+- [x] Declare explicit Containerfile selector for the Debian family over both artifact and build platforms.
