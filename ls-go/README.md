@@ -18,13 +18,20 @@ override them as `ls-go/LS_GO_COMMIT`, `ls-go/LS_GO_SOURCE_SHA256`, and
 
 ## Output
 
-The implicit output is the complete rootfs archive:
+Single explicit output `archive`, declared as a raw file:
+
+- Container path: `/out/ls-go.tar.zst`
+- Published filename: `ls-go.tar.zst`
+
+The Containerfile creates the archive inside its build stage from the rootfs:
 
 - `/usr/bin/ls-go` (mode `0755`)
 - `/usr/share/licenses/ls-go/LICENSE`
 
-The binary is compiled with `CGO_ENABLED=0` for `KLEPKG_ARTIFACT_OS` and
-`KLEPKG_ARTIFACT_ARCH`. The build stage executes on `KLEPKG_BUILD_PLATFORM`, and
-the build fails unless the resulting ELF has no interpreter and matches the
-expected machine architecture. Supported artifact/build platforms are
-`linux/amd64` and `linux/arm64` under the `debian` build family.
+The build stage installs `tar` and `zstd` into the builder image and produces the
+final `.tar.zst` itself; the host performs no archiving. The binary is compiled
+with `CGO_ENABLED=0` for `KLEPKG_ARTIFACT_OS` and `KLEPKG_ARTIFACT_ARCH`. The
+build stage executes on `KLEPKG_BUILD_PLATFORM`, and the build fails unless the
+resulting ELF has no interpreter and matches the expected machine architecture.
+Supported artifact/build platforms are `linux/amd64` and `linux/arm64` under
+the `debian` build family.

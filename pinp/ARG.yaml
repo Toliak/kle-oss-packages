@@ -4,8 +4,13 @@ args:
     prompt: "pinp release version"
     type: string
     default: v0.0.0-test1
-  PINP_SHA256:
-    prompt: "pinp release SHA-256"
+  PINP_SHA256_AMD64:
+    prompt: "pinp linux/amd64 release SHA-256"
     type: string
     default: 52f096add0108f8cbc1af9a784d0af3b09b70934681a6ec5bd01e2011bd00b2b
+    validate: "^[0-9a-f]{64}$"
+  PINP_SHA256_ARM64:
+    prompt: "pinp linux/arm64 (aarch64) release SHA-256"
+    type: string
+    default: 3c4c6a6f60287b416a338bab50be24165c1bbfada2325ac5de623e3825dbb54e
     validate: "^[0-9a-f]{64}$"

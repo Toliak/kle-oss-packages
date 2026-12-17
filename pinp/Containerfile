@@ -2,31 +2,43 @@ ARG BASE_IMAGE
 
 # tools: install the download and verification tooling once, in a reusable layer.
 FROM ${BASE_IMAGE} AS tools
+ARG KLEPKG_BUILD_ARCH
 RUN set -eux; \
-    test "$(uname -m)" = "x86_64" || { echo "pinp currently supports linux/amd64 only" >&2; exit 1; }; \
+    case "${KLEPKG_BUILD_ARCH}" in \
+        amd64) expected_machine='x86_64' ;; \
+        arm64) expected_machine='aarch64' ;; \
+        *) echo "pinp does not support build architecture: ${KLEPKG_BUILD_ARCH}" >&2; exit 1 ;; \
+    esac; \
+    test "$(uname -m)" = "${expected_machine}" || { echo "pinp build platform mismatch for ${KLEPKG_BUILD_ARCH}" >&2; exit 1; }; \
     apt-get update; \
     apt-get install -y --no-install-recommends ca-certificates curl; \
     rm -rf /var/lib/apt/lists/*
 
-# fetch: download the configured release and verify its configured SHA-256.
+# fetch: download the configured release asset and verify its configured SHA-256.
 # Defaults in ARG.yaml are pinned together with INFO.yaml and README.md and
 # must be updated together on a release bump (see README.md).
 FROM tools AS fetch
+ARG KLEPKG_ARTIFACT_ARCH
 ARG PINP_VERSION=v0.0.0-test1
-ARG PINP_SHA256=52f096add0108f8cbc1af9a784d0af3b09b70934681a6ec5bd01e2011bd00b2b
+ARG PINP_SHA256_AMD64=52f096add0108f8cbc1af9a784d0af3b09b70934681a6ec5bd01e2011bd00b2b
+ARG PINP_SHA256_ARM64=3c4c6a6f60287b416a338bab50be24165c1bbfada2325ac5de623e3825dbb54e
 RUN set -eux; \
+    case "${KLEPKG_ARTIFACT_ARCH}" in \
+        amd64) asset_arch='amd64'; checksum="${PINP_SHA256_AMD64}" ;; \
+        arm64) asset_arch='aarch64'; checksum="${PINP_SHA256_ARM64}" ;; \
+        *) echo "unsupported artifact architecture: ${KLEPKG_ARTIFACT_ARCH}" >&2; exit 1 ;; \
+    esac; \
     mkdir -p /out; \
     tmp="$(mktemp -d)"; \
-    curl -fsSL -o "$tmp/pinp-linux-amd64.tar.gz" \
-        "https://github.com/Toliak/podman-in-podman/releases/download/${PINP_VERSION}/pinp-linux-amd64.tar.gz"; \
-    printf '%s  %s\n' \
-        "${PINP_SHA256}" \
-        "$tmp/pinp-linux-amd64.tar.gz" > "$tmp/pinp-linux-amd64.tar.gz.sha256"; \
-    sha256sum -c "$tmp/pinp-linux-amd64.tar.gz.sha256"; \
-    install -m 0644 -o 0 -g 0 "$tmp/pinp-linux-amd64.tar.gz" /out/pinp-linux-amd64.tar.gz; \
-    touch -d '1970-01-01 00:00:00 UTC' /out/pinp-linux-amd64.tar.gz; \
+    asset="pinp-linux-${asset_arch}.tar.gz"; \
+    curl -fsSL -o "$tmp/$asset" \
+        "https://github.com/Toliak/podman-in-podman/releases/download/${PINP_VERSION}/$asset"; \
+    printf '%s  %s\n' "$checksum" "$tmp/$asset" > "$tmp/$asset.sha256"; \
+    sha256sum -c "$tmp/$asset.sha256"; \
+    install -m 0644 -o 0 -g 0 "$tmp/$asset" "/out/pinp-linux-${KLEPKG_ARTIFACT_ARCH}.tar.gz"; \
+    touch -d '1970-01-01 00:00:00 UTC' "/out/pinp-linux-${KLEPKG_ARTIFACT_ARCH}.tar.gz"; \
     rm -rf "$tmp"
 
 # artifact: final stage is artifact-only rootfs for podman build --output.
 FROM scratch AS artifact
-COPY --from=fetch /out/pinp-linux-amd64.tar.gz /out/pinp-linux-amd64.tar.gz
+COPY --from=fetch /out /out

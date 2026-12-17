@@ -7,10 +7,12 @@ containerfiles:
     family: debian
     artifact_platforms:
       - linux/amd64
+      - linux/arm64
     build_platforms:
       - linux/amd64
+      - linux/arm64
 outputs:
   archive:
-    path: /out/pinp-linux-amd64.tar.gz
+    path: /out/pinp-linux-${KLEPKG_ARTIFACT_ARCH}.tar.gz
     mode: raw
-    filename: pinp-linux-amd64.tar.gz
+    filename: pinp-linux-${KLEPKG_ARTIFACT_ARCH}.tar.gz

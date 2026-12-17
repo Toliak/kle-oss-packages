@@ -12,7 +12,7 @@ ARG KLEPKG_ARTIFACT_VARIANT
 
 RUN set -eux; \
     apt-get update; \
-    apt-get install -y --no-install-recommends binutils ca-certificates curl; \
+    apt-get install -y --no-install-recommends binutils ca-certificates curl tar zstd; \
     rm -rf /var/lib/apt/lists/*
 
 WORKDIR /src
@@ -45,7 +45,10 @@ RUN set -eux; \
     install -m 0644 /src/LICENSE /out/rootfs/usr/share/licenses/ls-go/LICENSE; \
     touch -d '1970-01-01 00:00:00 UTC' \
         /out/rootfs/usr/bin/ls-go \
-        /out/rootfs/usr/share/licenses/ls-go/LICENSE
+        /out/rootfs/usr/share/licenses/ls-go/LICENSE; \
+    tar -C /out/rootfs -cf /tmp/ls-go.tar .; \
+    zstd -q -19 -f -o /out/ls-go.tar.zst /tmp/ls-go.tar; \
+    rm -f /tmp/ls-go.tar
 
 FROM scratch AS artifact
-COPY --from=build /out/rootfs /
+COPY --from=build /out/ls-go.tar.zst /out/ls-go.tar.zst
